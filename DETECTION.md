@@ -1,0 +1,30 @@
+# Detection feasibility • pre-implementation review
+
+The workspace started empty. The [RuneLite example](https://github.com/runelite/example-plugin) targets Java 11 with Gradle. This project targets release 1.13.10. Inspected upstream [LootTrackerPlugin.onWidgetLoaded and inTobChestRegion](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/plugins/loottracker/LootTrackerPlugin.java), [generated game values](https://github.com/runelite/runelite/tree/master/runelite-api/src/main/java/net/runelite/api/gameval) (InterfaceID, InventoryID, VarbitID, ItemID), [ItemManager](https://github.com/runelite/runelite/blob/master/runelite-client/src/main/java/net/runelite/client/game/ItemManager.java) and the following chest drop tables. Upstream master links can change.
+
+|Personal reward source|Group / inventory|Evidence and limits|
+|---|---|---|
+|[Ancient chest](https://oldschool.runescape.wiki/w/Ancient_chest)|539 / 581|RAIDS_REWARDS, including CM. Use RAIDS_CHALLENGE_MODE in instance. Twisted bow 20997. Kits and dust are separate rolls.|
+|[Monumental chest](https://oldschool.runescape.wiki/w/Monumental_chest)|23 / 612|TOB_CHESTS, including Hard. Require mapped region 12867 or lobby 14642 like Loot Tracker. Scythe 22486 (charged 22325). No reliable difficulty inferred.|
+|[ToA chest](https://oldschool.runescape.wiki/w/Chest_(Tombs_of_Amascut))|771 / 811|TOA_CHESTS, including Expert at level 300+. Use current invocation level only inside. Shadow 27277 (charged 27275). Gems and kits do not establish a purple.|
+|[Archive chest](https://oldschool.runescape.wiki/w/Chest_(The_Fractured_Archive))|973 / 1029|TFA_CHESTS. The rarest unique is uncharged Obligator 34717 (1/15 of uniques, charged 34715). Other purple rolls are Rondache, tome, horn and crossbows. Folio and fragments excluded. Reject spectating. [Loot Wheelbarrow](https://oldschool.runescape.wiki/w/Loot_Wheelbarrow) holds unclaimed rewards.|
+
+The client receives a dedicated claim inventory for its own reward. This is the ownership boundary used by Loot Tracker. Require a logged-in player and the corresponding interface with real items. No observer chest, broadcast, colour, inventory gain or completion establishes this. LootReceived is derived, depends on another plugin and provides no additional ownership or stable claim ID. Treat container changes only as refreshes of a pending interface. Use matching server inventories at consecutive tick boundaries to coalesce updates. No protocol flag proves future updates are finished.
+
+Lobby retrieval is eligible only through the same pair. No separate wheelbarrow API was found. Confirm actual widget reuse in game. No support for direct transfers without the interface. No server reward serial was found. Retain per-player processed status across exit and reconnect, rearm on a newly observed instance entry. Unrelated instance entries and missed transitions are ambiguous. Validate these edge cases before release. All paths require live verification.
+
+## Implemented correlation and verification
+
+WidgetLoaded opens a three-GameTick window. Read the dedicated inventory at tick boundaries, so all same-tick stack changes are coalesced without depending on ItemContainerChanged ordering. Two consecutive matching nonempty normalized inventories with the same player, raid and run are required. Empty snapshots break the sequence. WidgetClosed, loading, logout and hops discard pending snapshots. Fast collection can therefore suppress an alert. A stale inventory or delayed update persisting across both samples cannot be ruled out by these APIs. There is no reconciliation against chat or inventory gains.
+
+After an observed non-instance state, the first in-instance observation of a positive raid-specific activity varbit (RAIDS_CLIENT_INDUNGEON or the corresponding CLIENT_PARTYSTATUS) increments that player's raid counter. These are activity hints only. A claim is keyed by local character name, raid and counter. Reconnect within the same instance retains the counter. The last processed claim for each of up to 128 player/raid pairs is remembered in memory, including disabled and muted claims. A missed entry can merge separate runs. A misleading activity flag, name change, eviction or restart can allow a repeat. Lobby retrieval without the same widget/container is deliberately silent. Mode is unknown for lobby retrieval, ToB and TFA. No additional practice-mode or speculative variant triggers exist.
+
+Tests cover synthetic rewards, mocked API calls and real WAV decoding. A separate Java Sound smoke test started all five synthesized clips through an ALSA null device. This supplies no evidence of audible quality, actual in-game ordering, settings persistence or successful Plugin Hub review. The README checklist remains open for all four raids.
+
+## Optional teammate announcements
+
+The teammate detector uses named server notifications only. Message evidence comes from [Raid Data Tracker](https://github.com/Raitab/raid-data-tracker/tree/963f3c4f6ccbc6a8342d51a321165336bc39cd36) and [TFA Dry Tracker](https://github.com/P3ARGIT/tfa-dry-tracker/tree/086b25e174ce0330fd23ed6a84701373e5bd29ce). These examples are not a protocol guarantee. Public player chat cannot activate it. The personal detector never consumes these messages.
+
+Require an active instanced raid and match the recipient and unique name against the raid-specific list. ToB, ToA and TFA use the corresponding CLIENT_NAME slots, with ToB region and TFA spectating checks. CoX checks visible players in the raid instance, so an out-of-view teammate can be missed. The named server message establishes the drop. Nearby players alone cannot trigger it. Repeated messages for one recipient in a run are suppressed. Distinct teammates may each trigger a reaction. Missing or stale rosters, language changes, and missed instance transitions need live validation.
+
+The five-recording build passes 56 tests, including seven teammate checks. Neither the server message timing nor speaker output has been verified live.
