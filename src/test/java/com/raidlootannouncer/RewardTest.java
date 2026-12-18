@@ -220,8 +220,8 @@ public class RewardTest {
     try {
       Files.writeString(path, "not a wave");
       assertArrayEquals(
-          AudioManager.load("", SoundSelection.SPLIT).samples,
-          AudioManager.load(path.toString(), SoundSelection.SPLIT).samples);
+          AudioManager.load("", SoundSelection.SPLIT).bytes,
+          AudioManager.load(path.toString(), SoundSelection.SPLIT).bytes);
     } finally {
       Files.deleteIfExists(path);
     }
@@ -231,10 +231,12 @@ public class RewardTest {
   public void bundledAudio() throws Exception {
     Set<Integer> hashes = new HashSet<>();
     for (SoundSelection s : SoundSelection.values()) {
-      AudioManager.Pcm p = AudioManager.load("", s);
-      assertEquals(16, p.format.getSampleSizeInBits());
-      assertTrue(p.samples.length > 100000);
-      assertTrue(hashes.add(Arrays.hashCode(p.samples)));
+      AudioManager.Wave p = AudioManager.load("", s);
+      assertEquals(
+          16,
+          java.nio.ByteBuffer.wrap(p.bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).getShort(34));
+      assertTrue(p.bytes.length > 100000);
+      assertTrue(hashes.add(Arrays.hashCode(p.bytes)));
     }
   }
 

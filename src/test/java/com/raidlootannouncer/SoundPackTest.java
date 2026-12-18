@@ -32,7 +32,7 @@ public class SoundPackTest {
     for (SoundSelection cue : SoundSelection.values()) {
       String path = SoundPack.resolve(pack, cue, "");
       assertEquals(folder.resolve(cue.file.toLowerCase(Locale.ROOT)), Paths.get(path));
-      assertTrue(AudioManager.readCustom(path).samples.length > 0);
+      assertTrue(AudioManager.readCustom(path).bytes.length > 0);
     }
   }
 
@@ -99,7 +99,7 @@ public class SoundPackTest {
     SoundSelection cue = SoundSelection.MEGA;
     Files.move(folder.resolve("megarare.wav"), folder.resolve("other.wav"));
     assertArrayEquals(
-        AudioManager.load("", cue).samples,
-        AudioManager.load(SoundPack.resolve(pack, cue, ""), cue).samples);
+        AudioManager.load("", cue).bytes,
+        AudioManager.load(SoundPack.resolve(pack, cue, ""), cue).bytes);
   }
 }

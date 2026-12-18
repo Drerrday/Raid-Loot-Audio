@@ -69,7 +69,7 @@ The detector merges canonically equivalent stacks and uses cached ItemManager GE
 
 ## Audio and statistics
 
-One master volume controls every raid, teammate sound and preview. Adjust it under **General** or with the linked sidebar slider. Previews respect master enable and mute, bypass reward filters and never affect statistics. Sounds play one at a time, with room for five queued sounds. Excess requests are dropped with a warning.
+One master volume controls every raid, teammate sound and preview. Adjust it under **General** or with the linked sidebar slider. Previews respect master enable and mute, bypass reward filters and never affect statistics. RuneLite AudioPlayer handles playback. Muting clears pending sounds and lets the current clip finish. Alerts are spaced by clip duration, with room for five queued sounds. Excess requests are dropped with a warning.
 
 Choose files in the chest sidebar. Use 16-bit PCM, mono or stereo, 8–96 kHz, at most 15 seconds and 10 MiB. Audio device support varies. Invalid files log a warning and fall back to the category’s bundled selection. Device failures are logged and skipped. Paths are stored in RuneLite settings, which may sync with a profile. No remote sound downloads or reward uploads are implemented.
 

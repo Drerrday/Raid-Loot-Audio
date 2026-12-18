@@ -1,10 +1,12 @@
 package com.raidlootannouncer;
 
 import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.*;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
-import javax.sound.sampled.*;
+import net.runelite.client.audio.AudioPlayer;
 import org.slf4j.*;
 
 final class AudioManager implements AutoCloseable {
@@ -30,21 +32,24 @@ final class AudioManager implements AutoCloseable {
     worker.getQueue().clear();
   }
 
-  AudioManager(BooleanSupplier muted) {
+  private final AudioPlayer player;
+
+  AudioManager(AudioPlayer player, BooleanSupplier muted) {
+    this.player = player;
     this.muted = muted;
   }
 
-  static final class Pcm {
-    final AudioFormat format;
-    final byte[] samples;
+  static final class Wave {
+    final byte[] bytes;
+    final long millis;
 
-    Pcm(AudioFormat format, byte[] samples) {
-      this.format = format;
-      this.samples = samples;
+    Wave(byte[] bytes, long millis) {
+      this.bytes = bytes;
+      this.millis = millis;
     }
   }
 
-  static Pcm load(String path, SoundSelection fallback) throws Exception {
+  static Wave load(String path, SoundSelection fallback) throws Exception {
     if (!path.isBlank()) {
       try {
         return readCustom(path);
@@ -53,11 +58,11 @@ final class AudioManager implements AutoCloseable {
       }
     }
     try (InputStream input = AudioManager.class.getResourceAsStream("/sounds/" + fallback.file)) {
-      return decode(input);
+      return validate(input);
     }
   }
 
-  static Pcm readCustom(String path) throws Exception {
+  static Wave readCustom(String path) throws Exception {
     if (!path.toLowerCase(java.util.Locale.ROOT).endsWith(".wav")
         || path.startsWith("\\\\")
         || path.startsWith("//")) throw new IOException("Expected a local WAV");
@@ -68,39 +73,46 @@ final class AudioManager implements AutoCloseable {
         || Files.size(file) > LIMIT)
       throw new IOException("Expected readable absolute WAV path up to 10 MiB");
     try (InputStream input = Files.newInputStream(file)) {
-      return decode(input);
+      return validate(input);
     }
   }
 
-  private static Pcm decode(InputStream input) throws Exception {
+  private static Wave validate(InputStream input) throws Exception {
     byte[] bytes = input.readNBytes(LIMIT + 1);
-    if (bytes.length > LIMIT
-        || !AudioFileFormat.Type.WAVE.equals(
-            AudioSystem.getAudioFileFormat(new ByteArrayInputStream(bytes)).getType()))
-      throw new IOException("Invalid WAV or too large");
-    try (AudioInputStream in = AudioSystem.getAudioInputStream(new ByteArrayInputStream(bytes))) {
-      AudioFormat f = in.getFormat();
-      int channels = f.getChannels();
-      float rate = f.getSampleRate();
-      if (channels < 1
-          || channels > 2
-          || !(rate >= 8000 && rate <= 96000)
-          || in.getFrameLength() <= 0
-          || in.getFrameLength() > rate * 15
-          || !(AudioFormat.Encoding.PCM_SIGNED.equals(f.getEncoding())
-              || AudioFormat.Encoding.PCM_UNSIGNED.equals(f.getEncoding()))
-          || f.getFrameSize() != channels * ((f.getSampleSizeInBits() + 7) / 8))
-        throw new IOException("Expected mono/stereo PCM, 8–96 kHz, up to 15 seconds");
-      AudioFormat out = new AudioFormat(rate, 16, channels, true, false);
-      try (AudioInputStream pcm = AudioSystem.getAudioInputStream(out, in)) {
-        byte[] data = pcm.readNBytes(LIMIT + 4);
-        if (data.length == 0
-            || data.length > LIMIT
-            || data.length != in.getFrameLength() * out.getFrameSize())
-          throw new IOException("Incomplete WAV");
-        return new Pcm(out, data);
+    if (bytes.length < 44 || bytes.length > LIMIT) throw new IOException("Invalid WAV size");
+    ByteBuffer b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+    if (b.getInt() != 0x46464952 || b.getInt() != bytes.length - 8 || b.getInt() != 0x45564157)
+      throw new IOException("Expected RIFF/WAVE");
+
+    // Check the declared duration and bounds before handing the complete WAV to RuneLite.
+    int frame = 0, rate = 0;
+    while (b.remaining() >= 8) {
+      int id = b.getInt(), size = b.getInt();
+      if (size < 0 || size > b.remaining()) throw new IOException("Incomplete WAV");
+      int next = b.position() + size + (size & 1);
+      if (id == 0x20746d66) { // fmt
+        if (frame != 0 || size < 16 || b.getShort() != 1) throw new IOException("Expected PCM");
+        int channels = b.getShort();
+        rate = b.getInt();
+        int byteRate = b.getInt();
+        frame = b.getShort();
+        if (channels < 1
+            || channels > 2
+            || rate < 8000
+            || rate > 96000
+            || frame != channels * 2
+            || byteRate != rate * frame
+            || b.getShort() != 16)
+          throw new IOException("Expected 16-bit mono/stereo PCM, 8–96 kHz");
+      } else if (id == 0x61746164) { // data
+        if (frame == 0 || size == 0 || size % frame != 0 || size > rate * frame * 15)
+          throw new IOException("Expected up to 15 seconds of complete PCM frames");
+        return new Wave(bytes, (size / frame * 1000L + rate - 1) / rate);
       }
+      if (next > bytes.length) break;
+      b.position(next);
     }
+    throw new IOException("Missing WAV data");
   }
 
   void play(String path, SoundSelection sound, double volume, Runnable started) {
@@ -111,32 +123,15 @@ final class AudioManager implements AutoCloseable {
       worker.execute(
           () -> {
             try {
-              Pcm pcm = load(path, sound);
-              byte[] data = pcm.samples;
-              for (int i = 0; i < data.length; i += 2) {
-                int sample = (short) ((data[i] & 255) | (data[i + 1] << 8));
-                int scaled = (int) (sample * Math.min(1, volume));
-                data[i] = (byte) scaled;
-                data[i + 1] = (byte) (scaled >> 8);
-              }
-
+              Wave wave = load(path, sound);
               if (ticket != epoch || worker.isShutdown() || muted.getAsBoolean()) return;
-              try (SourceDataLine line = AudioSystem.getSourceDataLine(pcm.format)) {
-                line.open(pcm.format);
-                line.start();
-                for (int offset = 0; offset < data.length; ) {
-                  if (ticket != epoch || worker.isShutdown() || muted.getAsBoolean()) {
-                    line.flush();
-                    return;
-                  }
-                  int n = line.write(data, offset, Math.min(2048, data.length - offset));
-                  if (n <= 0) return;
-                  if (offset == 0) started.run();
-                  offset += n;
-                }
-                line.drain();
-              }
-
+              float gainDb = (float) (20 * Math.log10(Math.min(1, volume)));
+              player.play(new ByteArrayInputStream(wave.bytes), gainDb);
+              started.run();
+              // AudioPlayer starts asynchronously. Space queued alerts on this worker only.
+              Thread.sleep(wave.millis);
+            } catch (InterruptedException stopped) {
+              Thread.currentThread().interrupt();
             } catch (Exception failure) {
               LOG.warn("Raid loot audio playback failed", failure);
             }

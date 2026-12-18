@@ -41,3 +41,16 @@ tasks.register('run', JavaExec) {
 	args "--developer-mode", "--debug"
 }
 
+
+// Plugin Hub requires RuneLite AudioPlayer for audio output.
+tasks.register('checkAudioApi') {
+    dependsOn classes
+    doLast {
+        sourceSets.main.output.classesDirs.asFileTree.matching { include '**/*.class' }.each { file ->
+            if (file.getText('ISO-8859-1').contains('javax/sound/')) {
+                throw new GradleException("Use RuneLite AudioPlayer in ${file.name}")
+            }
+        }
+    }
+}
+check.dependsOn checkAudioApi

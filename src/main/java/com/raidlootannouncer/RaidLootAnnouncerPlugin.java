@@ -21,6 +21,7 @@ import org.slf4j.*;
     tags = {"loot", "sound", "cox", "tob", "toa", "tfa"})
 public class RaidLootAnnouncerPlugin extends Plugin {
   private static final Logger LOG = LoggerFactory.getLogger(RaidLootAnnouncerPlugin.class);
+  @Inject private net.runelite.client.audio.AudioPlayer audioPlayer;
   @Inject private Client client;
   @Inject private ConfigManager configManager;
   @Inject private ClientToolbar toolbar;
@@ -47,7 +48,7 @@ public class RaidLootAnnouncerPlugin extends Plugin {
 
   @Override
   protected void startUp() {
-    audio = new AudioManager(() -> cfg.mute() || !cfg.enabled());
+    audio = new AudioManager(audioPlayer, () -> cfg.mute() || !cfg.enabled());
     if (coordinator == null)
       coordinator =
           new RewardEventCoordinator(
