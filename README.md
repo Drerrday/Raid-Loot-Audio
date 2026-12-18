@@ -90,7 +90,7 @@ For each row, check silence under threshold, a single sound at equality, no seco
 
 ## Plugin Hub
 
-This is a developer preview. The plugin has not been submitted to the RuneLite Plugin Hub. Live raid validation and a final review against the [Plugin Hub guidelines](https://github.com/runelite/plugin-hub) are pending.
+This is a developer preview. Follow the [RuneLite Plugin Hub submission](https://github.com/runelite/plugin-hub/pull/22631) for review status. Live raid validation and a final review against the [Plugin Hub guidelines](https://github.com/runelite/plugin-hub) are pending.
 
 ## License
 
