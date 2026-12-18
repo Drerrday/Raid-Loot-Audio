@@ -1,42 +1,45 @@
 package com.raidlootannouncer;
 
-import java.io.*;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.file.*;
+import java.util.ArrayDeque;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 import net.runelite.client.audio.AudioPlayer;
+import net.runelite.client.util.Filepath;
 import org.slf4j.*;
 
 final class AudioManager implements AutoCloseable {
   private static final Logger LOG = LoggerFactory.getLogger(AudioManager.class);
   private static final int LIMIT = 10 * 1024 * 1024;
-  private final ThreadPoolExecutor worker =
-      new ThreadPoolExecutor(
-          1,
-          1,
-          10,
-          TimeUnit.SECONDS,
-          new ArrayBlockingQueue<>(5),
-          r -> {
-            Thread t = new Thread(r, "Raid loot audio");
-            t.setDaemon(true);
-            return t;
-          });
+  private final ScheduledExecutorService executor;
+  private final ArrayDeque<Runnable> queue = new ArrayDeque<>();
   private final BooleanSupplier muted;
-  private volatile long epoch;
+  private final AudioPlayer player;
+  final SoundPack library;
+  private ScheduledFuture<?> pending;
+  private long epoch;
+  private boolean closed;
 
-  void cancelPending() {
+  synchronized void cancelPending() {
     epoch++;
-    worker.getQueue().clear();
+    queue.clear();
+    if (pending != null) pending.cancel(false);
+    pending = null;
   }
 
-  private final AudioPlayer player;
-
-  AudioManager(AudioPlayer player, BooleanSupplier muted) {
+  AudioManager(
+      AudioPlayer player,
+      BooleanSupplier muted,
+      ScheduledExecutorService executor,
+      SoundPack library) {
     this.player = player;
     this.muted = muted;
+    this.executor = executor;
+    this.library = library;
   }
 
   static final class Wave {
@@ -49,10 +52,10 @@ final class AudioManager implements AutoCloseable {
     }
   }
 
-  static Wave load(String path, SoundSelection fallback) throws Exception {
+  static Wave load(SoundPack library, String path, SoundSelection fallback) throws Exception {
     if (!path.isBlank()) {
       try {
-        return readCustom(path);
+        return readCustom(library.file(path));
       } catch (Exception bad) {
         LOG.warn("Custom WAV unavailable ({}), using bundled {}", bad.toString(), fallback);
       }
@@ -62,17 +65,11 @@ final class AudioManager implements AutoCloseable {
     }
   }
 
-  static Wave readCustom(String path) throws Exception {
-    if (!path.toLowerCase(java.util.Locale.ROOT).endsWith(".wav")
-        || path.startsWith("\\\\")
-        || path.startsWith("//")) throw new IOException("Expected a local WAV");
-    Path file = Paths.get(path);
-    if (!file.isAbsolute()
-        || !Files.isRegularFile(file)
-        || !Files.isReadable(file)
-        || Files.size(file) > LIMIT)
-      throw new IOException("Expected readable absolute WAV path up to 10 MiB");
-    try (InputStream input = Files.newInputStream(file)) {
+  static Wave readCustom(Filepath file) throws Exception {
+    if (!file.getFileName().toLowerCase(java.util.Locale.ROOT).endsWith(".wav")
+        || !file.isFile()
+        || file.size() > LIMIT) throw new IOException("Expected a WAV up to 10 MiB");
+    try (InputStream input = file.openInputStream()) {
       return validate(input);
     }
   }
@@ -115,34 +112,58 @@ final class AudioManager implements AutoCloseable {
     throw new IOException("Missing WAV data");
   }
 
-  void play(String path, SoundSelection sound, double volume, Runnable started) {
-    if (volume <= 0 || muted.getAsBoolean()) return;
-    long ticket = epoch;
-
-    try {
-      worker.execute(
-          () -> {
-            try {
-              Wave wave = load(path, sound);
-              if (ticket != epoch || worker.isShutdown() || muted.getAsBoolean()) return;
-              float gainDb = (float) (20 * Math.log10(Math.min(1, volume)));
-              player.play(new ByteArrayInputStream(wave.bytes), gainDb);
-              started.run();
-              // AudioPlayer starts asynchronously. Space queued alerts on this worker only.
-              Thread.sleep(wave.millis);
-            } catch (InterruptedException stopped) {
-              Thread.currentThread().interrupt();
-            } catch (Exception failure) {
-              LOG.warn("Raid loot audio playback failed", failure);
-            }
-          });
-    } catch (RejectedExecutionException full) {
-      LOG.warn("Raid loot audio queue full or stopped, dropping sound");
+  synchronized void play(String path, SoundSelection sound, double volume, Runnable started) {
+    if (closed || volume <= 0 || muted.getAsBoolean()) return;
+    if (queue.size() >= 5) {
+      LOG.warn("Raid loot audio queue full, dropping sound");
+      return;
     }
+    long ticket = epoch;
+    queue.add(
+        () -> {
+          long delay = 0;
+          try {
+            Wave wave = load(library, path, sound);
+            synchronized (this) {
+              if (ticket != epoch || muted.getAsBoolean()) return;
+            }
+            player.play(
+                new ByteArrayInputStream(wave.bytes),
+                (float) (20 * Math.log10(Math.min(1, volume))));
+            delay = wave.millis;
+            started.run();
+          } catch (Exception failure) {
+            LOG.warn("Raid loot audio playback failed", failure);
+          } finally {
+            synchronized (this) {
+              if (ticket == epoch) schedule(delay);
+            }
+          }
+        });
+    if (pending == null) schedule(0);
+  }
+
+  // Keep the timer active between clips even when the queue is momentarily empty.
+  private void schedule(long delay) {
+    long ticket = epoch;
+    pending =
+        executor.schedule(
+            () -> {
+              Runnable next;
+              synchronized (this) {
+                if (ticket != epoch) return;
+                next = queue.poll();
+                if (next == null) pending = null;
+              }
+              if (next != null) next.run();
+            },
+            delay,
+            TimeUnit.MILLISECONDS);
   }
 
   @Override
-  public void close() {
-    worker.shutdownNow();
+  public synchronized void close() {
+    closed = true;
+    cancelPending();
   }
 }

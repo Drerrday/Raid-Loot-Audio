@@ -28,7 +28,7 @@ final class RaidLootAnnouncerPanel extends PluginPanel {
     customize.addActionListener(e -> picker.open(this));
     add(customize);
     add(new JLabel("Any WAV filename works here."));
-    pack = new SoundPackPanel(cfg, manager);
+    pack = new SoundPackPanel(cfg, manager, audio.library);
     add(pack);
     java.util.List<Runnable> refresh = new java.util.ArrayList<>();
     addVolume("Master volume", "volume", cfg::volume, manager, refresh);

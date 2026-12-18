@@ -30,7 +30,18 @@ public class SoundPickerTest {
     CountDownLatch finished = new CountDownLatch(1);
     SwingUtilities.invokeAndWait(
         () -> {
-          SoundPicker picker = new SoundPicker(cfg, manager, null);
+          SoundPicker picker =
+              new SoundPicker(
+                  cfg,
+                  manager,
+                  new AudioManager(
+                      null,
+                      () -> true,
+                      null,
+                      new SoundPack(
+                          () ->
+                              net.runelite.client.util.Filepath.Unchecked.getRooted(
+                                  temp.getRoot().toPath()))));
           JPanel list =
               (JPanel) ((BorderLayout) picker.getLayout()).getLayoutComponent(BorderLayout.CENTER);
           assertEquals(6, list.getComponentCount());
@@ -40,7 +51,9 @@ public class SoundPickerTest {
               e -> {
                 if (Boolean.TRUE.equals(e.getNewValue())) finished.countDown();
               });
-          picker.select(SoundSlot.MY_FFA, path);
+          picker.select(
+              SoundSlot.MY_FFA,
+              net.runelite.client.util.Filepath.Unchecked.getRooted(Paths.get(path)));
         });
     assertTrue(finished.await(5, TimeUnit.SECONDS));
   }
@@ -52,7 +65,8 @@ public class SoundPickerTest {
       Files.copy(input, path);
     }
     choose(path.toString());
-    verify(manager).setConfiguration("raidlootannouncer", "purplePath", path.toString());
+    verify(manager)
+        .setConfiguration(eq("raidlootannouncer"), eq("purplePath"), endsWith("/Big Win 42.WaV"));
     verifyNoMoreInteractions(manager);
   }
 

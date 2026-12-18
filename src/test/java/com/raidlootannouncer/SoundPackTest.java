@@ -8,16 +8,22 @@ import java.nio.file.*;
 import java.util.Locale;
 import javax.swing.*;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.util.Filepath;
 import org.junit.*;
 import org.junit.rules.TemporaryFolder;
 
 public class SoundPackTest {
   @Rule public TemporaryFolder temporary = new TemporaryFolder();
   private Path folder;
+  private SoundPack library;
+  private Filepath selection;
 
   @Before
   public void populate() throws IOException {
     folder = temporary.newFolder("My sound pack").toPath();
+    selection = Filepath.Unchecked.getRooted(folder);
+    Filepath root = Filepath.Unchecked.getRooted(temporary.getRoot().toPath().resolve("library"));
+    library = new SoundPack(() -> root);
     for (SoundSelection cue : SoundSelection.values()) {
       try (InputStream in = getClass().getResourceAsStream("/sounds/" + cue.file)) {
         Files.copy(in, folder.resolve(cue.file.toLowerCase(Locale.ROOT)));
@@ -28,11 +34,11 @@ public class SoundPackTest {
   @Test
   public void matchesCaseAndIgnoresUnrelatedFiles() throws Exception {
     Files.writeString(folder.resolve("other.wav"), "ignored");
-    String pack = SoundPack.validate(folder);
+    String pack = library.validate(selection);
     for (SoundSelection cue : SoundSelection.values()) {
       String path = SoundPack.resolve(pack, cue, "");
-      assertEquals(folder.resolve(cue.file.toLowerCase(Locale.ROOT)), Paths.get(path));
-      assertTrue(AudioManager.readCustom(path).bytes.length > 0);
+      assertTrue(path.endsWith("/" + cue.file.toLowerCase(Locale.ROOT)));
+      assertTrue(AudioManager.readCustom(library.file(path)).bytes.length > 0);
     }
   }
 
@@ -40,7 +46,7 @@ public class SoundPackTest {
   public void missingFileRejectsWholePack() throws Exception {
     Files.move(folder.resolve("megarare.wav"), folder.resolve("other.wav"));
     assertTrue(
-        assertThrows(IOException.class, () -> SoundPack.validate(folder))
+        assertThrows(IOException.class, () -> library.validate(selection))
             .getMessage()
             .contains("MegaRare.WAV"));
   }
@@ -49,14 +55,14 @@ public class SoundPackTest {
   public void corruptFileRejectsWholePack() throws Exception {
     Files.writeString(folder.resolve("teammate_ffa.wav"), "broken");
     assertTrue(
-        assertThrows(IOException.class, () -> SoundPack.validate(folder))
+        assertThrows(IOException.class, () -> library.validate(selection))
             .getMessage()
             .contains("teammate_ffa.WAV"));
   }
 
   @Test
   public void splitAndOverride() throws Exception {
-    String pack = SoundPack.validate(folder);
+    String pack = library.validate(selection);
     RaidLootAnnouncerConfig split =
         new RaidLootAnnouncerConfig() {
           public TeamMode teamMode() {
@@ -64,8 +70,7 @@ public class SoundPackTest {
           }
         };
     SoundSelection mine = Settings.personal(split, RewardEvent.Category.PURPLE).cue;
-    assertEquals(
-        folder.resolve("split_mypurple.wav").toString(), SoundPack.resolve(pack, mine, ""));
+    assertTrue(SoundPack.resolve(pack, mine, "").endsWith("/split_mypurple.wav"));
     assertEquals(
         SoundPack.resolve(pack, mine, ""), SoundPack.resolve(pack, SoundSlot.TEAM_SPLIT.cue, ""));
     assertEquals("other.wav", SoundPack.resolve(pack, mine, "other.wav"));
@@ -74,7 +79,7 @@ public class SoundPackTest {
 
   @Test
   public void removeOnlyUnsetsPack() throws Exception {
-    String manifest = SoundPack.validate(folder);
+    String manifest = library.validate(selection);
     ConfigManager manager = mock(ConfigManager.class);
     SwingUtilities.invokeAndWait(
         () -> {
@@ -85,21 +90,27 @@ public class SoundPackTest {
                       return manifest;
                     }
                   },
-                  manager);
+                  manager,
+                  library);
           ((JButton) panel.getComponent(1)).doClick(0);
         });
     verify(manager).unsetConfiguration("raidlootannouncer", SoundPack.KEY);
     verifyNoMoreInteractions(manager);
-    assertEquals(manifest, SoundPack.validate(folder));
+    assertEquals(manifest, library.validate(selection));
   }
 
   @Test
   public void removedFileFallsBack() throws Exception {
-    String pack = SoundPack.validate(folder);
+    String pack = library.validate(selection);
     SoundSelection cue = SoundSelection.MEGA;
     Files.move(folder.resolve("megarare.wav"), folder.resolve("other.wav"));
+    String key = SoundPack.resolve(pack, cue, "");
+    assertTrue(library.file(key).isFile());
     assertArrayEquals(
-        AudioManager.load("", cue).bytes,
-        AudioManager.load(SoundPack.resolve(pack, cue, ""), cue).bytes);
+        Files.readAllBytes(folder.resolve("other.wav")),
+        AudioManager.load(library, key, SoundSelection.SPLIT).bytes);
+    library.file(key).delete();
+    assertArrayEquals(
+        AudioManager.load(library, "", cue).bytes, AudioManager.load(library, key, cue).bytes);
   }
 }

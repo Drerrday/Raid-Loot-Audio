@@ -7,7 +7,7 @@ public interface RaidLootAnnouncerConfig extends Config {
   @ConfigItem(
       keyName = SoundPack.KEY,
       name = "Sound pack",
-      description = "Linked local WAV files",
+      description = "Imported local WAV files",
       hidden = true)
   default String soundPack() {
     return "";

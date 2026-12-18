@@ -1,21 +1,23 @@
 package com.raidlootannouncer;
 
 import java.awt.*;
-import java.io.File;
 import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.util.Filepath;
 
 final class SoundPackPanel extends JPanel {
   private final JButton choose = new JButton("Import sound pack…");
   private final JButton remove = new JButton("Remove pack");
   private final RaidLootAnnouncerConfig cfg;
   private final ConfigManager manager;
+  private final SoundPack library;
   private SwingWorker<String, Void> pending;
 
-  SoundPackPanel(RaidLootAnnouncerConfig cfg, ConfigManager manager) {
+  SoundPackPanel(RaidLootAnnouncerConfig cfg, ConfigManager manager, SoundPack library) {
     super(new GridLayout(0, 1, 0, 4));
     this.cfg = cfg;
+    this.library = library;
     this.manager = manager;
     add(choose);
     add(remove);
@@ -69,18 +71,19 @@ final class SoundPackPanel extends JPanel {
             new Object[] {"Choose folder…", "Cancel"},
             "Choose folder…")
         != 0) return;
-    JFileChooser dialog = new JFileChooser();
-    dialog.setDialogTitle("Choose a folder containing all five WAV files");
-    dialog.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-    dialog.setAcceptAllFileFilterUsed(false);
-    if (dialog.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-    File folder = dialog.getSelectedFile();
+    java.util.List<Filepath> selection =
+        new Filepath.Chooser()
+            .setIsOpen()
+            .setAcceptsDirectories()
+            .setDialogTitle("Choose a folder containing all five WAV files")
+            .showDialog(this);
+    if (selection == null || selection.isEmpty()) return;
     String previous = cfg.soundPack();
     pending =
         new SwingWorker<String, Void>() {
           @Override
           protected String doInBackground() throws Exception {
-            return SoundPack.validate(folder.toPath());
+            return library.validate(selection.get(0));
           }
 
           @Override
@@ -94,7 +97,7 @@ final class SoundPackPanel extends JPanel {
               }
               manager.setConfiguration("raidlootannouncer", SoundPack.KEY, manifest);
               message(
-                  "Five sounds linked. Keep the folder in place.\n"
+                  "Five sounds copied into the plugin folder.\n"
                       + "Individual sound choices still take priority.");
             } catch (ExecutionException error) {
               message(
@@ -106,7 +109,7 @@ final class SoundPackPanel extends JPanel {
                               .map(c -> c.file)
                               .toArray(String[]::new)));
             } catch (InterruptedException stop) {
-              Thread.currentThread().interrupt();
+              message("Import interrupted. Please try again.");
             } finally {
               pending = null;
               refresh();

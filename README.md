@@ -8,7 +8,7 @@ A RuneLite external plugin that plays one sound for a personal raid reward. **Pr
 2. Find the alert you want, such as **My mega-rare**. Click **Choose…** and open a WAV file. Any filename works, including `Big Win.wav`.
 3. Wait for **Saved**, then click **Play** to hear it. Click **Done** when finished.
 
-You can change just one alert. Pick the same file for several alerts or set all six separately. Keep the files in place. **Reset** clears one choice and brings back the linked pack sound or the built-in default. It never deletes your file.
+You can change just one alert. Pick the same file for several alerts or set all six separately. The plugin copies your WAVs locally. If you used an earlier preview that stored absolute paths, reselect your custom sounds once. **Reset** clears one choice and brings back the linked pack sound or the built-in default. It never deletes your file.
 
 Use a 16-bit PCM WAV up to 15 seconds and 10 MiB. For MP3 audio, export it as WAV in an audio editor. Changing the extension alone will fail. An invalid selection keeps your last setting.
 
@@ -42,7 +42,7 @@ The five [original sounds](AUDIO_SOURCES.md) work without any setup. Only folder
 
 1. In the chest sidebar click **Import sound pack…** and select the folder.
 2. Wait for the five-file confirmation. The plugin rejects missing, unreadable, duplicate or invalid required files before changing settings. Unrelated files are ignored.
-3. Leave the folder in place. The plugin links local files. It stores their absolute paths in RuneLite settings, which may sync with your profile. It does not upload the audio.
+3. After import you can move the originals. Import again to pick up edits. Resetting or removing a pack leaves copies in the plugin data folder.
 4. Choose **Change sound pack…** to switch folders or **Remove pack** to unlink all five files. Removing the pack keeps the files and individual sound choices intact.
 
 Individual sound choices take priority over the pack, followed by bundled defaults. If a selected WAV later becomes unavailable, the plugin uses the bundled cue. To test the importer with generated sounds, select the extracted project's `src/main/resources/sounds` folder.
@@ -71,7 +71,7 @@ The detector merges canonically equivalent stacks and uses cached ItemManager GE
 
 One master volume controls every raid, teammate sound and preview. Adjust it under **General** or with the linked sidebar slider. Previews respect master enable and mute, bypass reward filters and never affect statistics. RuneLite AudioPlayer handles playback. Muting clears pending sounds and lets the current clip finish. Alerts are spaced by clip duration, with room for five queued sounds. Excess requests are dropped with a warning.
 
-Choose files in the chest sidebar. Use 16-bit PCM, mono or stereo, 8–96 kHz, at most 15 seconds and 10 MiB. Audio device support varies. Invalid files log a warning and fall back to the category’s bundled selection. Device failures are logged and skipped. Paths are stored in RuneLite settings, which may sync with a profile. No remote sound downloads or reward uploads are implemented.
+Choose files in the chest sidebar. Use 16-bit PCM, mono or stereo, 8–96 kHz, at most 15 seconds and 10 MiB. Audio device support varies. Invalid files log a warning and fall back to the category’s bundled selection. Device failures are logged and skipped. RuneLite settings may sync filenames and content hashes. Import the WAVs on each computer. No remote sound downloads or reward uploads are implemented.
 
 Session statistics count enabled raids’ confirmed rewards, fully priced ordinary GP (including below threshold) and sounds that started writing to the audio device. Muting suppresses sounds while totals continue. Turn off statistics to pause recording. Reset clears counters while retaining duplicate protection. Restarting RuneLite clears all in-memory state.
 

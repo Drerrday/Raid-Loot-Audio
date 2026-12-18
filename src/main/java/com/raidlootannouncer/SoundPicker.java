@@ -1,12 +1,11 @@
 package com.raidlootannouncer;
 
 import java.awt.*;
-import java.io.*;
 import java.util.EnumMap;
 import java.util.concurrent.ExecutionException;
 import javax.swing.*;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.util.Filepath;
 
 final class SoundPicker extends JPanel {
   private final RaidLootAnnouncerConfig cfg;
@@ -14,8 +13,7 @@ final class SoundPicker extends JPanel {
   private final AudioManager audio;
   private final EnumMap<SoundSlot, Row> rows = new EnumMap<>(SoundSlot.class);
   private final JLabel status = new JLabel(" ");
-  private File directory;
-  private SwingWorker<Void, Void> pending;
+  private SwingWorker<String, Void> pending;
   private JDialog dialog;
 
   SoundPicker(RaidLootAnnouncerConfig cfg, ConfigManager manager, AudioManager audio) {
@@ -26,7 +24,7 @@ final class SoundPicker extends JPanel {
     add(
         new JLabel(
             "<html><b>Choose a WAV for any alert. Any filename works.</b><br>Changes save"
-                + " automatically. Keep the files where they are.<br>Use 16-bit PCM WAV, up to 15"
+                + " automatically. WAVs are copied locally.<br>Use 16-bit PCM WAV, up to 15"
                 + " seconds and 10 MiB.</html>"),
         BorderLayout.NORTH);
     JPanel list = new JPanel(new GridLayout(0, 1, 0, 6));
@@ -114,10 +112,12 @@ final class SoundPicker extends JPanel {
       String path = slot.path(cfg);
       boolean custom = !slot.override.apply(cfg).isBlank();
       String title =
-          path.isEmpty() ? "Default" : (custom ? "" : "Pack · ") + new File(path).getName();
+          path.isEmpty()
+              ? "Default"
+              : (custom ? "" : "Pack · ") + path.substring(path.lastIndexOf('/') + 1);
       source.putClientProperty("html.disable", Boolean.TRUE);
       source.setText(title);
-      source.setToolTipText(path.isEmpty() ? "Built-in sound" : path);
+      source.setToolTipText(path.isEmpty() ? "Built-in sound" : title);
       select.setEnabled(pending == null);
       reset.setEnabled(custom && pending == null);
       play.setEnabled(pending == null);
@@ -129,33 +129,32 @@ final class SoundPicker extends JPanel {
   }
 
   private void browse(SoundSlot slot) {
-    JFileChooser chooser = new JFileChooser(directory);
-    chooser.setDialogTitle("Choose a WAV for " + slot.label);
-    chooser.setFileFilter(new FileNameExtensionFilter("WAV audio (*.wav)", "wav"));
-    chooser.setAcceptAllFileFilterUsed(false);
-    if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
-    File file = chooser.getSelectedFile();
-    directory = file.getParentFile();
-    select(slot, file.getAbsolutePath());
+    java.util.List<Filepath> selected =
+        new Filepath.Chooser()
+            .setIsOpen()
+            .setAcceptsFiles()
+            .setDialogTitle("Choose a WAV for " + slot.label)
+            .addExtensionFilter("WAV audio (*.wav)", "wav")
+            .showDialog(this);
+    if (selected != null && !selected.isEmpty()) select(slot, selected.get(0));
   }
 
-  void select(SoundSlot slot, String path) {
+  void select(SoundSlot slot, Filepath file) {
     if (pending != null) return;
     String previous = slot.override.apply(cfg);
     status.setText("Checking WAV…");
     pending =
-        new SwingWorker<Void, Void>() {
+        new SwingWorker<String, Void>() {
           @Override
-          protected Void doInBackground() throws Exception {
-            AudioManager.readCustom(path);
-            return null;
+          protected String doInBackground() throws Exception {
+            return audio.library.save(file);
           }
 
           @Override
           protected void done() {
             if (isCancelled() || pending != this) return;
             try {
-              get();
+              String path = get();
               if (!previous.equals(slot.override.apply(cfg))) {
                 status.setText("Settings changed. Please choose the file again.");
                 return;
@@ -166,7 +165,7 @@ final class SoundPicker extends JPanel {
               status.setText(
                   "Couldn’t read that WAV. Check format, size and length. Previous sound kept.");
             } catch (InterruptedException stop) {
-              Thread.currentThread().interrupt();
+              status.setText("Selection interrupted. Please try again.");
             } finally {
               pending = null;
               refresh();

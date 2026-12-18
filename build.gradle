@@ -47,7 +47,15 @@ tasks.register('checkAudioApi') {
     dependsOn classes
     doLast {
         sourceSets.main.output.classesDirs.asFileTree.matching { include '**/*.class' }.each { file ->
-            if (file.getText('ISO-8859-1').contains('javax/sound/')) {
+            def code = file.getText('ISO-8859-1')
+            def restricted = ['java/lang/Thread', 'java/io/File', 'java/nio/file/Files',
+                              'java/nio/file/Path', 'javax/swing/JFileChooser', 'Filepath$Unchecked']
+            restricted.each { api ->
+                if (code.contains(api)) {
+                    throw new GradleException("Restricted API ${api} in ${file.name}")
+                }
+            }
+            if (code.contains('javax/sound/')) {
                 throw new GradleException("Use RuneLite AudioPlayer in ${file.name}")
             }
         }

@@ -57,7 +57,7 @@ public class ConfigTest {
           RaidLootAnnouncerPanel panel =
               new RaidLootAnnouncerPanel(
                   new SessionStatistics(),
-                  null,
+                  new AudioManager(null, () -> true, null, null),
                   c -> {},
                   mode -> {},
                   new RaidLootAnnouncerConfig() {},

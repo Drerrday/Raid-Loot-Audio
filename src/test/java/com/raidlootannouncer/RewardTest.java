@@ -9,6 +9,12 @@ import java.util.*;
 import org.junit.*;
 
 public class RewardTest {
+  private final SoundPack noDisk =
+      new SoundPack(
+          () -> {
+            throw new AssertionError("Unexpected disk access");
+          });
+
   @Test
   public void fiveRecordingsForSixTriggers() {
     assertEquals(5, SoundSelection.values().length);
@@ -220,8 +226,8 @@ public class RewardTest {
     try {
       Files.writeString(path, "not a wave");
       assertArrayEquals(
-          AudioManager.load("", SoundSelection.SPLIT).bytes,
-          AudioManager.load(path.toString(), SoundSelection.SPLIT).bytes);
+          AudioManager.load(noDisk, "", SoundSelection.SPLIT).bytes,
+          AudioManager.load(noDisk, path.toString(), SoundSelection.SPLIT).bytes);
     } finally {
       Files.deleteIfExists(path);
     }
@@ -231,7 +237,7 @@ public class RewardTest {
   public void bundledAudio() throws Exception {
     Set<Integer> hashes = new HashSet<>();
     for (SoundSelection s : SoundSelection.values()) {
-      AudioManager.Wave p = AudioManager.load("", s);
+      AudioManager.Wave p = AudioManager.load(noDisk, "", s);
       assertEquals(
           16,
           java.nio.ByteBuffer.wrap(p.bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).getShort(34));
