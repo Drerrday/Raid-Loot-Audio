@@ -24,7 +24,7 @@ public class SoundPackTest {
     selection = Filepath.Unchecked.getRooted(folder);
     Filepath root = Filepath.Unchecked.getRooted(temporary.getRoot().toPath().resolve("library"));
     library = new SoundPack(() -> root);
-    for (SoundSelection cue : SoundSelection.values()) {
+    for (SoundSelection cue : SoundSelection.PACK) {
       try (InputStream in = getClass().getResourceAsStream("/sounds/" + cue.file)) {
         Files.copy(in, folder.resolve(cue.file.toLowerCase(Locale.ROOT)));
       }
@@ -35,7 +35,7 @@ public class SoundPackTest {
   public void matchesCaseAndIgnoresUnrelatedFiles() throws Exception {
     Files.writeString(folder.resolve("other.wav"), "ignored");
     String pack = library.validate(selection);
-    for (SoundSelection cue : SoundSelection.values()) {
+    for (SoundSelection cue : SoundSelection.PACK) {
       String path = SoundPack.resolve(pack, cue, "");
       assertTrue(path.endsWith("/" + cue.file.toLowerCase(Locale.ROOT)));
       assertTrue(AudioManager.readCustom(library.file(path)).bytes.length > 0);

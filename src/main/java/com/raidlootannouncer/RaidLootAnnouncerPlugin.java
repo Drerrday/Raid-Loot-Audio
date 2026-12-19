@@ -6,7 +6,9 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Player;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.*;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -41,6 +43,7 @@ public class RaidLootAnnouncerPlugin extends Plugin {
   private AudioManager audio;
   private RaidLootAnnouncerPanel panel;
   private NavigationButton button;
+  private final LootEntrance entrance = new LootEntrance();
   private boolean checkEntry = true;
 
   @Provides
@@ -84,6 +87,7 @@ public class RaidLootAnnouncerPlugin extends Plugin {
     toolbar.removeNavigation(button);
     panel.shutdown();
     window.logout();
+    entrance.reset();
     audio.close();
   }
 
@@ -98,6 +102,7 @@ public class RaidLootAnnouncerPlugin extends Plugin {
         break;
       default:
         window.logout();
+        entrance.reset();
         audio.cancelPending();
     }
   }
@@ -111,8 +116,17 @@ public class RaidLootAnnouncerPlugin extends Plugin {
       }
   }
 
+  private void playEntrance(Raid raid) {
+    if (raid != null && cfg.entrance() && Settings.raid(cfg, raid))
+      SoundSlot.ENTRANCE.play(audio, cfg, () -> {});
+  }
+
   @Subscribe
   public void onChatMessage(ChatMessage event) {
+    if (client.getGameState() == GameState.LOGGED_IN
+        && client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON) > 0
+        && client.getTopLevelWorldView().isInstance()
+        && entrance.chambers(event.getType(), event.getMessage())) playEntrance(Raid.COX);
     if (!cfg.enabled() || cfg.teamMode() == TeamMode.OFF) return;
     if (team.matches(client, event, detectors, window, prices, cfg))
       TeamPurple.play(cfg.teamMode(), audio, cfg);
@@ -134,12 +148,20 @@ public class RaidLootAnnouncerPlugin extends Plugin {
 
   @Subscribe
   public void onGameTick(GameTick tick) {
-    if (!checkEntry && window.pending() == null) return;
+
     Player local = client.getLocalPlayer();
     if (client.getGameState() != GameState.LOGGED_IN || local == null || local.getName() == null) {
       window.close();
       return;
     }
+    if (!client.getTopLevelWorldView().isInstance()) {
+      entrance.reset();
+    } else if (cfg.entrance()) {
+      int region = WorldPoint.fromLocalInstance(client, local.getLocalLocation()).getRegionID();
+      playEntrance(
+          entrance.region(region, client.getVarbitValue(VarbitID.TFA_CLIENT_SPECTATE_MODE) != 0));
+    }
+    if (!checkEntry && window.pending() == null) return;
     String player = local.getName();
     try {
       if (checkEntry) {

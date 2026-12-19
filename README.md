@@ -1,6 +1,6 @@
 # Raid Loot Announcer
 
-A RuneLite external plugin that plays one sound for a personal raid reward. **Pre-release.** The detectors follow RuneLite’s Loot Tracker and published loot tables. None has been validated in a live raid. See [detection evidence and limitations](DETECTION.md).
+A RuneLite plugin for loot room entrances, personal raid rewards and teammate purples. The detectors follow RuneLite’s Loot Tracker and published loot tables. None has been validated in a live raid. See [detection evidence and limitations](DETECTION.md).
 
 ## Add your own sound
 
@@ -8,7 +8,7 @@ A RuneLite external plugin that plays one sound for a personal raid reward. **Pr
 2. Find the alert you want, such as **My mega-rare**. Click **Choose…** and open a WAV file. Any filename works, including `Big Win.wav`.
 3. Wait for **Saved**, then click **Play** to hear it. Click **Done** when finished.
 
-You can change just one alert. Pick the same file for several alerts or set all six separately. The plugin copies your WAVs locally. If you used an earlier preview that stored absolute paths, reselect your custom sounds once. **Reset** clears one choice and brings back the linked pack sound or the built-in default. It never deletes your file.
+You can change just one alert. Pick the same file for several alerts or set all seven separately. The plugin copies your WAVs locally. If you used an earlier preview that stored absolute paths, reselect your custom sounds once. **Reset** clears one choice and brings back the linked pack sound or the built-in default. It never deletes your file.
 
 Use a 16-bit PCM WAV up to 15 seconds and 10 MiB. For MP3 audio, export it as WAV in an audio editor. Changing the extension alone will fail. An invalid selection keeps your last setting.
 
@@ -25,7 +25,7 @@ Use JDK 21. The included Gradle 8.14.3 wrapper compiles Java 11 bytecode against
 
 Windows users can run gradlew.bat. The second command launches a developer client with the plugin loaded. Find **Raid Loot Announcer** in the configuration list. The build JAR is a plugin library. Use the developer launcher for testing.
 
-## Five recordings, six triggers
+## Six recordings, seven triggers
 
 On Windows extract the GitHub ZIP and open PowerShell in the folder with gradlew.bat. Run `.\gradlew.bat run` with JDK 21 installed. Open the chest sidebar. Choose FFA or Split under **General → Loot mode** or in the sidebar before raiding. The agreement controls both personal and teammate purples. Off (default) keeps your FFA purple sound and silences teammate reactions.
 
@@ -35,10 +35,17 @@ On Windows extract the GitHub ZIP and open PowerShell in the folder with gradlew
 |My purple|FFA_MyPurple.WAV|Split_MyPurple.WAV|
 |Teammate purple|teammate_ffa.WAV|Split_MyPurple.WAV|
 |My mega-rare|MegaRare.WAV|MegaRare.WAV|
+|Loot room entrance|Drumroll.WAV|Drumroll.WAV|
+
+## Loot room entrance
+
+The original 1.72-second drumroll is on by default. Toggle it in **General → Loot room entrance**. In **Customize sounds…**, use **Play** to preview it or **Choose…** to replace it. The entrance sound is separate from the five-file pack.
+
+In ToB, ToA and TFA the plugin must see you in the final encounter before you enter the vault. Logging in inside the vault skips the sound. In CoX the server completion message after Olm triggers the roll. It plays regardless of loot and adds nothing to reward statistics. Opening your chest still triggers eligible reward sounds. A long custom entrance WAV can delay queued alerts.
 
 ## Optional folder import
 
-The five [original sounds](AUDIO_SOURCES.md) work without any setup. Only folder import requires specific filenames. For a ready-made pack, extract the folder outside the plugin project. Put the five WAVs named in the table directly inside that folder. Names ignore capitalization. Both Split triggers share one file.
+The six [original sounds](AUDIO_SOURCES.md) work without any setup. Only folder import requires specific filenames. For a ready-made pack, extract the folder outside the plugin project. Put the five WAVs named in the table directly inside that folder. Names ignore capitalization. Both Split triggers share one file.
 
 1. In the chest sidebar click **Import sound pack…** and select the folder.
 2. Wait for the five-file confirmation. The plugin rejects missing, unreadable, duplicate or invalid required files before changing settings. Unrelated files are ignored.
@@ -86,12 +93,12 @@ Keep the reward screen open for two server ticks. A rapidly closed, partially co
 |ToA normal and Expert|Verify invocation level and personal chest, including an unpriced extra|Fang → purple, uncharged shadow → mega only|Observe teammate sarcophagus, reopen own chest and check rewards niche|
 |TFA standard and any eligible variants|Compare Realm of Gratitude items and quantities|Horn → purple, uncharged Obligator → mega only. Check folio separately|Spectate and observe teammate unique. Reopen own chest. Leave before opening, retrieve through wheelbarrow, then reopen|
 
-For each row, check silence under threshold, a single sound at equality, no second alert for a processed claim, and a new alert on the next run. Repeat with immediate banking, reconnect, hop and lobby re-entry. Check that unrelated instances do not rearm a prior claim. Verify the master switch, disabled raid, each category, all six triggers, invalid file fallback, actual speaker output, volume, statistics reset and settings after restarting RuneLite. Confirm previews leave counters unchanged.
+For each row, check silence under threshold, a single sound at equality, no second alert for a processed claim, and a new alert on the next run. Repeat with immediate banking, reconnect, hop and lobby re-entry. Check that unrelated instances do not rearm a prior claim. Verify the master switch, disabled raid, each category, all seven triggers, invalid file fallback, actual speaker output, volume, statistics reset and settings after restarting RuneLite. Confirm previews leave counters unchanged.
 
 ## Plugin Hub
 
-This is a developer preview. Follow the [RuneLite Plugin Hub submission](https://github.com/runelite/plugin-hub/pull/22631) for review status. Live raid validation and a final review against the [Plugin Hub guidelines](https://github.com/runelite/plugin-hub) are pending.
+The [original Plugin Hub submission](https://github.com/runelite/plugin-hub/pull/22631) has merged. This repository can contain newer changes than the installed Hub version.
 
 ## License
 
-The original plugin code, icon, sound generator and five synthesized WAVs are available under the [BSD 2-Clause License](LICENSE). See [audio provenance](AUDIO_SOURCES.md) for details. Third-party tools and dependencies retain their respective licenses.
+The original plugin code, icon, sound generator and six synthesized WAVs are available under the [BSD 2-Clause License](LICENSE). See [audio provenance](AUDIO_SOURCES.md) for details. Third-party tools and dependencies retain their respective licenses.

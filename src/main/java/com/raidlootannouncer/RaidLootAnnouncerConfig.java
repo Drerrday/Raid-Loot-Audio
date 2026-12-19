@@ -276,4 +276,23 @@ public interface RaidLootAnnouncerConfig extends Config {
   default String splitPath() {
     return "";
   }
+
+  @ConfigItem(
+      keyName = "entrance",
+      name = "Loot room entrance",
+      description = "Play once on entering the vault, or on raid completion after Olm",
+      section = generalSection,
+      position = 6)
+  default boolean entrance() {
+    return true;
+  }
+
+  @ConfigItem(
+      keyName = "entrancePath",
+      name = "Entrance WAV",
+      description = "Imported entrance sound",
+      hidden = true)
+  default String entrancePath() {
+    return "";
+  }
 }

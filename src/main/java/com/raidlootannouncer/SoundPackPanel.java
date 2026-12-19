@@ -105,9 +105,7 @@ final class SoundPackPanel extends JPanel {
                       + "\n\nRequired files in one folder:\n"
                       + String.join(
                           "\n",
-                          java.util.Arrays.stream(SoundSelection.values())
-                              .map(c -> c.file)
-                              .toArray(String[]::new)));
+                          SoundSelection.PACK.stream().map(c -> c.file).toArray(String[]::new)));
             } catch (InterruptedException stop) {
               message("Import interrupted. Please try again.");
             } finally {

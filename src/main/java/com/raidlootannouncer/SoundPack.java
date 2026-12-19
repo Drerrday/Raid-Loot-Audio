@@ -43,14 +43,14 @@ final class SoundPack {
       while (iterator.hasNext()) {
         Filepath entry = iterator.next();
         if (entry.equals(folder)) continue;
-        for (SoundSelection cue : SoundSelection.values()) {
+        for (SoundSelection cue : SoundSelection.PACK) {
           if (!cue.file.equalsIgnoreCase(entry.getFileName())) continue;
           if (files.put(cue, entry) != null) throw new IOException("Duplicate " + cue.file);
         }
       }
     }
     StringJoiner paths = new StringJoiner("\n");
-    for (SoundSelection cue : SoundSelection.values()) {
+    for (SoundSelection cue : SoundSelection.PACK) {
       Filepath file = files.get(cue);
       if (file == null) throw new IOException("Missing " + cue.file);
       try {

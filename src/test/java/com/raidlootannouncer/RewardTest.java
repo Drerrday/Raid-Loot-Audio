@@ -16,8 +16,8 @@ public class RewardTest {
           });
 
   @Test
-  public void fiveRecordingsForSixTriggers() {
-    assertEquals(5, SoundSelection.values().length);
+  public void sixRecordingsForSevenTriggers() {
+    assertEquals(6, SoundSelection.values().length);
     for (TeamMode mode : TeamMode.values()) {
       RaidLootAnnouncerConfig cfg =
           new RaidLootAnnouncerConfig() {

@@ -44,7 +44,7 @@ public class SoundPickerTest {
                                   temp.getRoot().toPath()))));
           JPanel list =
               (JPanel) ((BorderLayout) picker.getLayout()).getLayoutComponent(BorderLayout.CENTER);
-          assertEquals(6, list.getComponentCount());
+          assertEquals(7, list.getComponentCount());
           JButton select = (JButton) ((JPanel) list.getComponent(1)).getComponent(2);
           select.addPropertyChangeListener(
               "enabled",
@@ -80,7 +80,7 @@ public class SoundPickerTest {
 
   @Test
   public void distinctPathsAndSharedPack() {
-    assertEquals(6, java.util.Arrays.stream(SoundSlot.values()).map(s -> s.key).distinct().count());
+    assertEquals(7, java.util.Arrays.stream(SoundSlot.values()).map(s -> s.key).distinct().count());
     assertEquals("/pack/Split_MyPurple.WAV", SoundSlot.MY_SPLIT.path(cfg));
     assertEquals("/pack/Split_MyPurple.WAV", SoundSlot.TEAM_SPLIT.path(cfg));
     assertEquals("old.wav", SoundSlot.MY_FFA.path(cfg));

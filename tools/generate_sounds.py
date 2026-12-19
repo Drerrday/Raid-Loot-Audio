@@ -1,4 +1,4 @@
-"""Rebuild the five original cues using only Python's standard library."""
+"""Rebuild the six original cues using only Python's standard library."""
 import math
 import random
 import struct
@@ -91,3 +91,24 @@ for t, chord, length in [(1.46, (50, 57, 66), .34), (1.86, (52, 59, 68), .21),
 for i, n in enumerate([81, 85, 88, 93]):
     tone(2.58 + i*.125, n, .89, "coin", .59)
 save("MegaRare", 4.22)
+
+# Alternating snare strokes accelerate into a double accent and a short room tail.
+for hit in range(24):
+    u = hit / 23
+    start = 1.16 * (1.36*u - .36*u*u)
+    accent = hit == 23
+    strength = (.28 + .54*u) * (1 if hit % 2 else .85)
+    if accent:
+        start += .065
+        strength = 1.12
+    pitch = (185 + 9*(hit % 2)) * rng.uniform(.98, 1.02)
+    low = high = 0
+    for i in range(round(.38*RATE)):
+        t = i / RATE
+        low += .12 * (rng.uniform(-1, 1) - low)
+        high += .55 * (low - high)
+        buzz = (low - high) * 7 * math.exp(-t * (19 if accent else 33))
+        head = math.sin(math.tau*(pitch*t + .38*(1-math.exp(-135*t))))
+        body = (.68*head + .29*math.sin(math.tau*1.61*pitch*t))*math.exp(-36*t)
+        mix[round(start*RATE)+i] += strength * min(1, 900*t) * (body+buzz)
+save("Drumroll", 1.72)

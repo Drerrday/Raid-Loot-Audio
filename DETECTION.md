@@ -28,3 +28,6 @@ The teammate detector uses named server notifications only. Message evidence com
 Require an active instanced raid and match the recipient and unique name against the raid-specific list. ToB, ToA and TFA use the corresponding CLIENT_NAME slots, with ToB region and TFA spectating checks. CoX checks visible players in the raid instance, so an out-of-view teammate can be missed. The named server message establishes the drop. Nearby players alone cannot trigger it. Repeated messages for one recipient in a run are suppressed. Distinct teammates may each trigger a reaction. Missing or stale rosters, language changes, and missed instance transitions need live validation.
 
 The five-recording build passes 56 tests, including seven teammate checks. Neither the server message timing nor speaker output has been verified live.
+
+## Loot room entrance
+Use the local player's instanced template region. The transitions are Verzik 12611 to treasure room 12867 (exclude lobby 14642), Wardens 15184 or 15696 to Tomb 14672, and TFA 16472 to 16474 (exclude spectators). Compare Advanced Raid Tracker TobIDs, Raid Data Tracker RaidRoom and TFA Dry Tracker. CoX uses the server completion line documented by Raid Data Tracker. No loot type is inferred. Confirm timing in live raids, including re-entry and reconnect. Missing the final encounter can suppress the entrance alert.

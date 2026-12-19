@@ -27,7 +27,7 @@ public class ConfigTest {
       }
     }
     assertEquals(1, volumes);
-    assertEquals(6, paths);
+    assertEquals(7, paths);
   }
 
   @Test
