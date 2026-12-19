@@ -48,23 +48,18 @@ final class SoundPackPanel extends JPanel {
   private void selectFolder() {
     String help =
         "Want to use any filenames? Choose Customize sounds instead.\n\n"
-            + "For a full pack, put these five files in one folder.\n"
-            + "Capitalization doesn’t matter. Both Split alerts share one file.\n\n"
-            + SoundSelection.ORDINARY.file
-            + "   —   Ordinary loot\n"
-            + SoundSelection.MY_FFA.file
-            + "   —   My FFA purple\n"
-            + SoundSelection.TEAM_FFA.file
-            + "   —   Teammate FFA purple\n"
-            + SoundSelection.SPLIT.file
-            + "   —   Both Split purples\n"
-            + SoundSelection.MEGA.file
-            + "   —   My mega-rare\n\n"
+            + "Put these WAVs in one folder. Capitalization doesn’t matter.\n\n"
+            + String.join(
+                "\n",
+                SoundSelection.PACK.stream()
+                    .map(c -> c.file + (c == SoundSelection.ENTRANCE ? " (optional)" : ""))
+                    .toArray(String[]::new))
+            + "\n\nWithout entrance.wav the built-in drumroll plays.\n"
             + "Individual choices take priority. Reset them to hear the pack.";
     if (JOptionPane.showOptionDialog(
             this,
             help,
-            "Import a five-file pack",
+            "Import a sound pack",
             JOptionPane.DEFAULT_OPTION,
             JOptionPane.PLAIN_MESSAGE,
             null,
@@ -75,7 +70,7 @@ final class SoundPackPanel extends JPanel {
         new Filepath.Chooser()
             .setIsOpen()
             .setAcceptsDirectories()
-            .setDialogTitle("Choose a folder containing all five WAV files")
+            .setDialogTitle("Choose a folder containing your WAV files")
             .showDialog(this);
     if (selection == null || selection.isEmpty()) return;
     String previous = cfg.soundPack();
@@ -96,13 +91,11 @@ final class SoundPackPanel extends JPanel {
                 return;
               }
               manager.setConfiguration("raidlootannouncer", SoundPack.KEY, manifest);
-              message(
-                  "Five sounds copied into the plugin folder.\n"
-                      + "Individual sound choices still take priority.");
+              message("Sound pack imported.\n" + "Individual sound choices still take priority.");
             } catch (ExecutionException error) {
               message(
                   error.getCause().getMessage()
-                      + "\n\nRequired files in one folder:\n"
+                      + "\n\nPack filenames (entrance.wav is optional):\n"
                       + String.join(
                           "\n",
                           SoundSelection.PACK.stream().map(c -> c.file).toArray(String[]::new)));

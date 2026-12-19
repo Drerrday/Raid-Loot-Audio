@@ -16,8 +16,8 @@ public class RewardTest {
           });
 
   @Test
-  public void sixRecordingsForSevenTriggers() {
-    assertEquals(6, SoundSelection.values().length);
+  public void sevenSoundSlots() {
+    assertEquals(7, SoundSelection.values().length);
     for (TeamMode mode : TeamMode.values()) {
       RaidLootAnnouncerConfig cfg =
           new RaidLootAnnouncerConfig() {
@@ -33,16 +33,16 @@ public class RewardTest {
               return "b.wav";
             }
           };
-      assertEquals("1mPlus.WAV", Settings.personal(cfg, ORDINARY).cue.file);
-      assertEquals("MegaRare.WAV", Settings.personal(cfg, MEGA).cue.file);
+      assertEquals("normalchest.wav", Settings.personal(cfg, ORDINARY).cue.file);
+      assertEquals("megarare.wav", Settings.personal(cfg, MEGA).cue.file);
       assertEquals(
-          mode == TeamMode.SPLIT ? "Split_MyPurple.WAV" : "FFA_MyPurple.WAV",
+          mode == TeamMode.SPLIT ? "split_mypurple.wav" : "ffa_mypurple.wav",
           Settings.personal(cfg, PURPLE).cue.file);
       assertEquals(
           mode == TeamMode.SPLIT ? "b.wav" : "a.wav", Settings.personal(cfg, PURPLE).path(cfg));
     }
-    assertEquals("teammate_ffa.WAV", SoundSlot.TEAM_FFA.cue.file);
-    assertEquals("Split_MyPurple.WAV", SoundSlot.TEAM_SPLIT.cue.file);
+    assertEquals("ffa_teammatepurple.wav", SoundSlot.TEAM_FFA.cue.file);
+    assertEquals("split_teammatepurple.wav", SoundSlot.TEAM_SPLIT.cue.file);
   }
 
   @Test
@@ -242,8 +242,9 @@ public class RewardTest {
           16,
           java.nio.ByteBuffer.wrap(p.bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).getShort(34));
       assertTrue(p.bytes.length > 100000);
-      assertTrue(hashes.add(Arrays.hashCode(p.bytes)));
+      hashes.add(Arrays.hashCode(p.bytes));
     }
+    assertEquals(6, hashes.size());
   }
 
   @Test

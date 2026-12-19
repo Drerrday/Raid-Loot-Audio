@@ -22,7 +22,7 @@ public class SoundPickerTest {
         }
 
         public String soundPack() {
-          return "/pack/Split_MyPurple.WAV";
+          return "/pack/split_mypurple.wav";
         }
       };
 
@@ -61,7 +61,7 @@ public class SoundPickerTest {
   @Test
   public void acceptsAnyWavName() throws Exception {
     Path path = temp.getRoot().toPath().resolve("Big Win 42.WaV");
-    try (InputStream input = getClass().getResourceAsStream("/sounds/1mPlus.WAV")) {
+    try (InputStream input = getClass().getResourceAsStream("/sounds/normalchest.wav")) {
       Files.copy(input, path);
     }
     choose(path.toString());
@@ -81,8 +81,8 @@ public class SoundPickerTest {
   @Test
   public void distinctPathsAndSharedPack() {
     assertEquals(7, java.util.Arrays.stream(SoundSlot.values()).map(s -> s.key).distinct().count());
-    assertEquals("/pack/Split_MyPurple.WAV", SoundSlot.MY_SPLIT.path(cfg));
-    assertEquals("/pack/Split_MyPurple.WAV", SoundSlot.TEAM_SPLIT.path(cfg));
+    assertEquals("/pack/split_mypurple.wav", SoundSlot.MY_SPLIT.path(cfg));
+    assertEquals("/pack/split_mypurple.wav", SoundSlot.TEAM_SPLIT.path(cfg));
     assertEquals("old.wav", SoundSlot.MY_FFA.path(cfg));
     assertEquals("", SoundSlot.TEAM_FFA.path(cfg));
   }

@@ -4,13 +4,14 @@ All six bundled sound effects are original procedural compositions created for R
 
 |File|Cue|Duration|
 |---|---|---|
-|1mPlus.WAV|Hiccuping cash register|1.85 s|
-|FFA_MyPurple.WAV|Spring-loaded crown|2.00 s|
-|Split_MyPurple.WAV|Two horns argue over an odd coin|2.72 s|
-|teammate_ffa.WAV|Deflating duck|1.65 s|
-|Drumroll.WAV|Accelerating synthesized snare roll|1.72 s|
-|MegaRare.WAV|Royal fanfare with a squeaky interruption|4.22 s|
+|normalchest.wav|Hiccuping cash register|1.85 s|
+|ffa_mypurple.wav|Spring-loaded crown|2.00 s|
+|split_mypurple.wav|Two horns argue over an odd coin|2.72 s|
+|split_teammatepurple.wav|Same celebration as split_mypurple.wav|2.72 s|
+|ffa_teammatepurple.wav|Deflating duck|1.65 s|
+|entrance.wav|Accelerating synthesized snare roll|1.72 s|
+|megarare.wav|Royal fanfare with a squeaky interruption|4.22 s|
 
-To regenerate the 44.1 kHz mono 16-bit PCM WAVs from source, run `python3 tools/generate_sounds.py` from the project root. This overwrites the six bundled WAVs. Python is only used to regenerate assets. Normal plugin use requires no audio tools.
+To regenerate the 44.1 kHz mono 16-bit PCM WAVs from source, run `python3 tools/generate_sounds.py` from the project root. This overwrites the seven bundled WAVs. Python is only used to regenerate assets. Normal plugin use requires no audio tools.
 
 User-selected files are separate from the bundled assets. Obtain the necessary permissions before distributing a custom pack. This provenance record does not grant rights to third-party audio.

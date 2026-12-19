@@ -31,26 +31,26 @@ On Windows extract the GitHub ZIP and open PowerShell in the folder with gradlew
 
 |Trigger|FFA|Split|
 |---|---|---|
-|Ordinary personal chest at or above the threshold|1mPlus.WAV|1mPlus.WAV|
-|My purple|FFA_MyPurple.WAV|Split_MyPurple.WAV|
-|Teammate purple|teammate_ffa.WAV|Split_MyPurple.WAV|
-|My mega-rare|MegaRare.WAV|MegaRare.WAV|
-|Loot room entrance|Drumroll.WAV|Drumroll.WAV|
+|Ordinary personal chest at or above the threshold|normalchest.wav|normalchest.wav|
+|My purple|ffa_mypurple.wav|split_mypurple.wav|
+|Teammate purple|ffa_teammatepurple.wav|split_teammatepurple.wav|
+|My mega-rare|megarare.wav|megarare.wav|
+|Loot room entrance|entrance.wav|entrance.wav|
 
 ## Loot room entrance
 
-The original 1.72-second drumroll is on by default. Toggle it in **General → Loot room entrance**. In **Customize sounds…**, use **Play** to preview it or **Choose…** to replace it. The entrance sound is separate from the five-file pack.
+The original 1.72-second drumroll is on by default. Toggle it in **General → Loot room entrance**. In **Customize sounds…**, use **Play** to preview it or **Choose…** to replace it. Include `entrance.wav` in your pack to replace the drumroll.
 
 In ToB, ToA and TFA the plugin must see you in the final encounter before you enter the vault. Logging in inside the vault skips the sound. In CoX the server completion message after Olm triggers the roll. It plays regardless of loot and adds nothing to reward statistics. Opening your chest still triggers eligible reward sounds. A long custom entrance WAV can delay queued alerts.
 
 ## Optional folder import
 
-The six [original sounds](AUDIO_SOURCES.md) work without any setup. Only folder import requires specific filenames. For a ready-made pack, extract the folder outside the plugin project. Put the five WAVs named in the table directly inside that folder. Names ignore capitalization. Both Split triggers share one file.
+The six [original sounds](AUDIO_SOURCES.md) work without any setup. Only folder import requires specific filenames. For a ready-made pack, extract the folder outside the plugin project. Put the seven WAVs listed above directly inside that folder. Capitalization is ignored. You may omit `entrance.wav` to keep the default drumroll. Both Split alerts use the same built-in celebration, but you can replace them independently. Older five-file packs still work and share the Split sound.
 
 1. In the chest sidebar click **Import sound pack…** and select the folder.
-2. Wait for the five-file confirmation. The plugin rejects missing, unreadable, duplicate or invalid required files before changing settings. Unrelated files are ignored.
+2. Wait for the import confirmation. The plugin rejects missing, unreadable, duplicate or invalid required files before changing settings. Unrelated files are ignored.
 3. After import you can move the originals. Import again to pick up edits. Resetting or removing a pack leaves copies in the plugin data folder.
-4. Choose **Change sound pack…** to switch folders or **Remove pack** to unlink all five files. Removing the pack keeps the files and individual sound choices intact.
+4. Choose **Change sound pack…** to switch folders or **Remove pack** to unlink the pack. Removing the pack keeps the files and individual sound choices intact.
 
 Individual sound choices take priority over the pack, followed by bundled defaults. If a selected WAV later becomes unavailable, the plugin uses the bundled cue. To test the importer with generated sounds, select the extracted project's `src/main/resources/sounds` folder.
 
@@ -66,9 +66,9 @@ All four raids and all personal categories start enabled. The first matching row
 
 |Priority|Trigger|Default sound|
 |---|---|---|
-|1 · Mega-rare|Twisted bow, Scythe of vitur, Tumeken’s shadow, Obligator in their own raids, or any configured extra item|MegaRare.WAV|
+|1 · Mega-rare|Twisted bow, Scythe of vitur, Tumeken’s shadow, Obligator in their own raids, or any configured extra item|megarare.wav|
 |2 · Purple|Any remaining item from that raid’s unique drop table, regardless of price|Personal FFA or Split|
-|3 · Ordinary|Complete GE estimate at least 1,000,000 GP by default|1mPlus.WAV|
+|3 · Ordinary|Complete GE estimate at least 1,000,000 GP by default|normalchest.wav|
 
 Use **Mega-rare items** for individual switches and comma-separated positive, unnoted base item IDs. Additional IDs apply across raids and take precedence over individual switches. Malformed tokens are ignored. The ordinary minimum accepts 1 through 2,147,483,647 GP.
 

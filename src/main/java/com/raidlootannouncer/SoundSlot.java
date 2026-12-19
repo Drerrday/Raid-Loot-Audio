@@ -17,7 +17,10 @@ enum SoundSlot {
       RaidLootAnnouncerConfig::mySplitPath),
   TEAM_FFA("Teammate · FFA", "ffaPath", SoundSelection.TEAM_FFA, RaidLootAnnouncerConfig::ffaPath),
   TEAM_SPLIT(
-      "Teammate · Split", "splitPath", SoundSelection.SPLIT, RaidLootAnnouncerConfig::splitPath),
+      "Teammate · Split",
+      "splitPath",
+      SoundSelection.TEAM_SPLIT,
+      RaidLootAnnouncerConfig::splitPath),
   MEGA("My mega-rare", "megaPath", SoundSelection.MEGA, RaidLootAnnouncerConfig::megaPath),
   ENTRANCE(
       "Loot room entrance",
@@ -40,7 +43,6 @@ enum SoundSlot {
   }
 
   String path(RaidLootAnnouncerConfig cfg) {
-    if (this == ENTRANCE) return cfg.entrancePath();
     return SoundPack.resolve(cfg.soundPack(), cue, override.apply(cfg));
   }
 

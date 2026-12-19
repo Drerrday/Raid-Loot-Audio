@@ -50,8 +50,8 @@ public class LootEntranceTest {
 
   @Test
   public void existingPacksStayCompatible() {
-    assertEquals(5, SoundSelection.PACK.size());
-    assertFalse(SoundSelection.PACK.contains(SoundSelection.ENTRANCE));
+    assertEquals(7, SoundSelection.PACK.size());
+    assertTrue(SoundSelection.PACK.contains(SoundSelection.ENTRANCE));
     assertTrue(new RaidLootAnnouncerConfig() {}.entrance());
   }
 }

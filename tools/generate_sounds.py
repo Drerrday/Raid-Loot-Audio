@@ -43,7 +43,7 @@ def save(name, seconds):
     for i in range(round(.105 * RATE), size):
         mix[i] += .14 * mix[i - round(.105 * RATE)]
     scale = 23000 / max(map(abs, mix))
-    with wave.open(str(OUT / (name + ".WAV")), "wb") as wav:
+    with wave.open(str(OUT / (name + ".wav")), "wb") as wav:
         wav.setparams((1, 2, RATE, 0, "NONE", "NONE"))
         wav.writeframes(b"".join(struct.pack("<h", round(v * scale)) for v in mix[:size]))
     mix[:] = [0.0] * len(mix)
@@ -55,14 +55,14 @@ for i, n in enumerate([79, 86, 79, 86, 91]):
     tone(t, 49, .09, "pop", .45, -15)
     tone(t, n, .82, "coin")
 tone(.62, 59, .65, "boing", .48, 12)
-save("1mPlus", 1.85)
+save("normalchest", 1.85)
 
 # A spring-loaded crown goes flying.
 tone(0, 42, .53, "boing", 1, 31)
 for i, n in enumerate([74, 78, 81, 90]):
     tone(.39 + i*.12, n, .47, "coin", .6)
 tone(1.05, 76, .46, "duck", .68, 9)
-save("FFA_MyPurple", 2.0)
+save("ffa_mypurple", 2.0)
 
 # Two horns argue over the odd coin, then agree.
 for t, n in [(0, 60), (.19, 67), (.38, 64), (.54, 71), (.82, 62), (.98, 69)]:
@@ -70,13 +70,13 @@ for t, n in [(0, 60), (.19, 67), (.38, 64), (.54, 71), (.82, 62), (.98, 69)]:
 for n in (60, 64, 72):
     tone(1.28, n, .53, "horn", .45)
 tone(1.72, 91, .68, "coin", .8)
-save("Split_MyPurple", 2.72)
+save("split_mypurple", 2.72)
 
 # A disappointed duck deflates.
 tone(0, 69, .19, "duck", .8, -3)
 tone(.24, 65, .66, "duck", 1, -18)
 tone(.98, 50, .25, "boing", .65, -12)
-save("teammate_ffa", 1.65)
+save("ffa_teammatepurple", 1.65)
 
 # Royal entrance, tiny squeak, full brass finale.
 for i, n in enumerate([45, 52, 57, 61, 64]):
@@ -90,7 +90,7 @@ for t, chord, length in [(1.46, (50, 57, 66), .34), (1.86, (52, 59, 68), .21),
     tone(t, 43, .28, "pop", 1, -16)
 for i, n in enumerate([81, 85, 88, 93]):
     tone(2.58 + i*.125, n, .89, "coin", .59)
-save("MegaRare", 4.22)
+save("megarare", 4.22)
 
 # Alternating snare strokes accelerate into a double accent and a short room tail.
 for hit in range(24):
@@ -111,4 +111,7 @@ for hit in range(24):
         head = math.sin(math.tau*(pitch*t + .38*(1-math.exp(-135*t))))
         body = (.68*head + .29*math.sin(math.tau*1.61*pitch*t))*math.exp(-36*t)
         mix[round(start*RATE)+i] += strength * min(1, 900*t) * (body+buzz)
-save("Drumroll", 1.72)
+save("entrance", 1.72)
+
+# Both Split slots start with the same celebration and can be replaced independently.
+(OUT / "split_teammatepurple.wav").write_bytes((OUT / "split_mypurple.wav").read_bytes())

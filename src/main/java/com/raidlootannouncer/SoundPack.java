@@ -44,14 +44,21 @@ final class SoundPack {
         Filepath entry = iterator.next();
         if (entry.equals(folder)) continue;
         for (SoundSelection cue : SoundSelection.PACK) {
-          if (!cue.file.equalsIgnoreCase(entry.getFileName())) continue;
+          if (!cue.matches(entry.getFileName())) continue;
           if (files.put(cue, entry) != null) throw new IOException("Duplicate " + cue.file);
         }
       }
     }
+    Filepath ordinary = files.get(SoundSelection.ORDINARY);
+    boolean legacy =
+        ordinary != null
+            && ordinary.getFileName().equalsIgnoreCase(SoundSelection.ORDINARY.oldName);
     StringJoiner paths = new StringJoiner("\n");
     for (SoundSelection cue : SoundSelection.PACK) {
       Filepath file = files.get(cue);
+      if (file == null
+          && (cue == SoundSelection.ENTRANCE || (legacy && cue == SoundSelection.TEAM_SPLIT)))
+        continue;
       if (file == null) throw new IOException("Missing " + cue.file);
       try {
         paths.add(save(file));
@@ -67,8 +74,10 @@ final class SoundPack {
     if (!override.isBlank()) return override.trim();
     for (String path : pack.split("\n")) {
       int pos = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-      if (pos >= 0 && cue.file.equalsIgnoreCase(path.substring(pos + 1))) return path;
+      if (pos >= 0 && cue.matches(path.substring(pos + 1))) return path;
     }
+    // Previously saved packs had a single shared Split cue.
+    if (cue == SoundSelection.TEAM_SPLIT) return resolve(pack, SoundSelection.SPLIT, "");
     return "";
   }
 }
